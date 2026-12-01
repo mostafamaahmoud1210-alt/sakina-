@@ -2,6 +2,7 @@ import { player } from './audio_player.js';
 import { t } from './i18n.js';
 import { scheduleTodayPrayerNotifications } from './notifications.js';
 import { fetchTodayPrayerData } from './prayer_engine.js';
+import { initPwaInstallListener, isAppInstalled, promptPwaInstall, subscribePwaInstall } from './pwa_install.js';
 import { store } from './state.js';
 import { escapeHtml, ICONS, openModal } from './ui.js';
 import { renderAdhkarView } from './views/adhkar.js';
@@ -103,6 +104,7 @@ function renderShell() {
             </strong>
           </div>
           <div class="topbar-right">
+            ${!isAppInstalled() ? `<button class="btn btn-sm btn-gold" id="top-install-btn">${lang === 'en' ? 'Install App' : 'تثبيت التطبيق'}</button>` : ''}
             <button class="btn btn-sm btn-outline" id="top-lang-btn">${lang === 'ar' ? 'EN' : 'عربي'}</button>
             <button class="btn btn-icon btn-outline" id="top-theme-btn" title="تبديل المظهر">${theme === 'dark' ? ICONS.sun : ICONS.moon}</button>
             <button class="btn btn-icon btn-outline" data-route="notifications" title="الإشعارات">${ICONS.bell}</button>
@@ -143,6 +145,11 @@ function renderShell() {
   root.querySelectorAll('[data-route]').forEach((el) => {
     el.onclick = () => navigate(el.dataset.route);
   });
+
+  const installBtn = document.getElementById('top-install-btn');
+  if (installBtn) {
+    installBtn.onclick = () => promptPwaInstall();
+  }
 
   document.getElementById('top-theme-btn').onclick = () => {
     const cur = store.get('settings').theme || 'light';
@@ -287,6 +294,7 @@ async function renderCurrentRoute() {
 }
 
 async function bootstrap() {
+  initPwaInstallListener();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   }
@@ -294,6 +302,10 @@ async function bootstrap() {
   currentRoute = parseHash();
   renderShell();
   await renderCurrentRoute();
+  subscribePwaInstall(() => {
+    const btn = document.getElementById('top-install-btn');
+    if (btn && isAppInstalled()) btn.remove();
+  });
 
   // Schedule today's local notifications if permission already granted
   fetchTodayPrayerData()

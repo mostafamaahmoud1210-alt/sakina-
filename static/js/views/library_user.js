@@ -1,6 +1,7 @@
 import { apiFetch } from '../api.js';
 import { CARD_STYLES, renderCardToCanvas } from '../card_generator.js';
 import { getNotificationPermissionStatus, requestNotificationPermission, triggerLocalNotification } from '../notifications.js';
+import { isAppInstalled, promptPwaInstall } from '../pwa_install.js';
 import { store } from '../state.js';
 import { copyText, escapeHtml, showToast } from '../ui.js';
 
@@ -287,11 +288,14 @@ export function renderSettingsView(container, navigate) {
         <button class="btn btn-primary" id="set-save">حفظ وتطبيق</button>
         <button class="btn btn-outline" id="set-sync-now">مزامنة بياناتي مع الخادم</button>
         <button class="btn btn-outline" data-nav="prayer">إعدادات الصلاة والموقع</button>
+        ${!isAppInstalled() ? `<button class="btn btn-gold" id="set-install-app">تثبيت تطبيق سكينة على الجهاز</button>` : ''}
       </div>
     </div>
   `;
 
   document.querySelector('[data-nav="prayer"]').onclick = () => navigate('prayer');
+  const setInstallBtn = document.getElementById('set-install-app');
+  if (setInstallBtn) setInstallBtn.onclick = () => promptPwaInstall();
   document.getElementById('set-save').onclick = () => {
     store.update('settings', {
       theme: document.getElementById('set-theme').value,

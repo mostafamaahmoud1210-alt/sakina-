@@ -1,13 +1,15 @@
-const CACHE_NAME = 'sakina-v1';
+const CACHE_NAME = 'sakina-v2';
 const STATIC_ASSETS = [
   '/',
   '/static/css/sakina.css',
   '/static/icons/sakina-icon.svg',
+  '/static/icons/icon-192.png',
   '/manifest.json',
   '/static/js/app.js',
   '/static/js/api.js',
   '/static/js/state.js',
   '/static/js/i18n.js',
+  '/static/js/pwa_install.js',
   '/static/js/quran_engine.js',
   '/static/js/prayer_engine.js',
   '/static/js/qr.js',
