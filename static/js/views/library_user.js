@@ -389,10 +389,6 @@ export async function renderAuthAndProfileView(container, navigate, mode = 'prof
               <div class="form-group"><label class="form-label">كلمة المرور</label><input type="password" class="input" id="l-pass" required /></div>
               <button type="submit" class="btn btn-primary" style="width:100%;">دخول</button>
             </form>
-            <div class="card-soft" style="margin-top:14px;font-size:0.82rem;">
-              <strong>حساب الإدارة التجريبي (للمعاينة والاختبار):</strong><br/>
-              البريد: <code>admin@sakina.app</code> · كلمة المرور: <code>SakinaAdmin@2026</code>
-            </div>
           ` : tab === 'register' ? `
             <form id="reg-form">
               <div class="form-group"><label class="form-label">الاسم الكامل</label><input type="text" class="input" id="r-name" required /></div>
@@ -408,11 +404,11 @@ export async function renderAuthAndProfileView(container, navigate, mode = 'prof
             <div id="reset-box" style="margin-top:12px;"></div>
           `}
 
-          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-subtle);text-align:center;">
-            ${providers.google_oauth?.enabled
-              ? `<button class="btn btn-outline" style="width:100%;">المتابعة عبر Google</button>`
-              : `<p class="text-muted" style="font-size:0.8rem;margin:0;">${escapeHtml(providers.google_oauth?.reason || 'تسجيل الدخول عبر جوجل غير مضبوط بعد')}</p>`}
-          </div>
+          ${providers.google_oauth?.enabled ? `
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-subtle);text-align:center;">
+              <button class="btn btn-outline" style="width:100%;">المتابعة عبر Google</button>
+            </div>
+          ` : ''}
         </div>
       </div>
     `;

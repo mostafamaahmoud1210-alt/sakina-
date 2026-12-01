@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sakina-v2';
+const CACHE_NAME = 'sakina-v3';
 const STATIC_ASSETS = [
   '/',
   '/static/css/sakina.css',
