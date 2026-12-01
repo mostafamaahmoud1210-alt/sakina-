@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.sakina_secret
+sakina.db
+sakina.db-shm
+sakina.db-wal
+uploads/
+.vercel/

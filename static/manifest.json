@@ -1,0 +1,19 @@
+{
+  "name": "سكينة | SAKINA — رفيقك إلى الطمأنينة",
+  "short_name": "سكينة",
+  "description": "رفيقك الإسلامي الرقمي المتكامل للقرآن الكريم والأذكار ومواقيت الصلاة والصدقة الجارية",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF7F0",
+  "theme_color": "#0F3D2E",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "/static/icons/sakina-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

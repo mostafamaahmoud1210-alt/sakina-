@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <rect width="128" height="128" rx="28" fill="#0F3D2E"/>
+  <rect x="8" y="8" width="112" height="112" rx="22" stroke="#B8924A" stroke-opacity="0.45" stroke-width="1.5"/>
+  <!-- 8-pointed Islamic geometric star -->
+  <g transform="translate(64 64)">
+    <rect x="-26" y="-26" width="52" height="52" rx="3" stroke="#D0AF6C" stroke-width="2" fill="none"/>
+    <rect x="-26" y="-26" width="52" height="52" rx="3" transform="rotate(45)" stroke="#D0AF6C" stroke-width="2" fill="none"/>
+    <circle r="13" fill="#B8924A" fill-opacity="0.16" stroke="#FAF7F0" stroke-width="1.5"/>
+    <path d="M-3 -6 C3 -6 6 -2 6 2 C6 6 2 8 -3 6 C1 5 2 2 2 -1 C2 -4 -1 -5 -3 -6 Z" fill="#FAF7F0"/>
+  </g>
+</svg>
