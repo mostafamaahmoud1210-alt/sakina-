@@ -61,39 +61,6 @@ export async function renderPrayerView(container) {
         </div>
       </section>
 
-      <!-- Location & Calculation Settings -->
-      <section class="card" style="margin-bottom:20px;">
-        <h3 class="heading-md" style="margin-bottom:12px;">إعدادات الموقع والحساب الفلكي</h3>
-        <div class="grid grid-4">
-          <div class="form-group">
-            <label class="form-label">المدينة</label>
-            <select class="select" id="p-city-select">
-              ${settings.city_id === 'custom' ? `<option value="custom" selected>موقع GPS مخصص (${Number(settings.custom_lat).toFixed(2)}, ${Number(settings.custom_lng).toFixed(2)})</option>` : ''}
-              ${meta.cities.map((c) => `<option value="${c.id}" ${settings.city_id === c.id ? 'selected' : ''}>${escapeHtml(c.name_ar)} (${escapeHtml(c.country_ar)})</option>`).join('')}
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label">طريقة الحساب</label>
-            <select class="select" id="p-method-select">
-              ${Object.entries(meta.methods).map(([k, v]) => `<option value="${k}" ${settings.prayer_method === k ? 'selected' : ''}>${escapeHtml(v.name_ar)}</option>`).join('')}
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label">مذهب العصر</label>
-            <select class="select" id="p-asr-select">
-              <option value="Standard" ${settings.asr_juristic === 'Standard' ? 'selected' : ''}>الجمهور (الشافعي/المالكي/الحنبلي)</option>
-              <option value="Hanafi" ${settings.asr_juristic === 'Hanafi' ? 'selected' : ''}>المذهب الحنفي</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label">تعديل التاريخ الهجري</label>
-            <select class="select" id="p-hijri-adj">
-              ${[-2, -1, 0, 1, 2].map((d) => `<option value="${d}" ${Number(settings.hijri_adj || 0) === d ? 'selected' : ''}>${d === 0 ? 'بدون تعديل (0)' : `${d > 0 ? '+' : ''}${d} يوم`}</option>`).join('')}
-            </select>
-          </div>
-        </div>
-      </section>
-
       <!-- Per-Prayer Notifications Settings (Honest Permissions & Limitations) -->
       <section class="card" style="margin-bottom:20px;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
@@ -174,29 +141,6 @@ export async function renderPrayerView(container) {
         </div>
       </section>
     `;
-
-    // Wire location & calculation controls
-    document.getElementById('p-city-select').onchange = (e) => {
-      const cid = e.target.value;
-      const city = meta.cities.find((c) => c.id === cid);
-      store.update('settings', {
-        city_id: cid,
-        prayer_method: city ? city.method : settings.prayer_method,
-      });
-      render();
-    };
-    document.getElementById('p-method-select').onchange = (e) => {
-      store.update('settings', { prayer_method: e.target.value });
-      render();
-    };
-    document.getElementById('p-asr-select').onchange = (e) => {
-      store.update('settings', { asr_juristic: e.target.value });
-      render();
-    };
-    document.getElementById('p-hijri-adj').onchange = (e) => {
-      store.update('settings', { hijri_adj: Number(e.target.value) });
-      render();
-    };
 
     document.getElementById('btn-gps-locate').onclick = () => {
       if (!navigator.geolocation) return showToast('متصفحك لا يدعم تحديد الموقع الجغرافي');
