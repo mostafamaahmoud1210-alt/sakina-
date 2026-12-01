@@ -1,5 +1,6 @@
 import { apiFetch } from '../api.js';
 import { getTimeMessage } from '../i18n.js';
+import { getNotificationPermissionStatus, requestNotificationPermission, scheduleTodayPrayerNotifications } from '../notifications.js';
 import { computeNextPrayer, fetchTodayPrayerData, PRAYER_ORDER } from '../prayer_engine.js';
 import { calculateKhatmahProgress } from '../quran_engine.js';
 import { store } from '../state.js';
@@ -99,6 +100,17 @@ export async function renderDashboard(container, navigate) {
         </div>
       </div>
     </section>
+
+    <!-- Contextual Auto-Notification Prompt (if permission not yet granted) -->
+    ${getNotificationPermissionStatus() === 'default' ? `
+      <div class="card-soft" id="dash-notif-banner" style="margin-bottom:18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--border-gold);">
+        <div>
+          <strong>تفعيل الإشعارات التلقائية والمؤذن</strong>
+          <p class="text-muted" style="margin:2px 0 0;font-size:0.86rem;">اسمح بالإشعارات لتصلك تنبيهات قبل كل صلاة بـ 10 دقائق، وصوت المؤذن، وأذكار الصباح والمساء وورد القرآن تلقائياً.</p>
+        </div>
+        <button class="btn btn-primary btn-sm" id="dash-enable-all-notifs">تفعيل الإشعارات والمؤذن</button>
+      </div>
+    ` : ''}
 
     <!-- Contextual Friday / Ramadan Banners -->
     ${daily.is_friday ? `
@@ -235,6 +247,21 @@ export async function renderDashboard(container, navigate) {
   `;
 
   // Wire interactive elements
+  const enableNotifBtn = document.getElementById('dash-enable-all-notifs');
+  if (enableNotifBtn) {
+    enableNotifBtn.onclick = async () => {
+      const res = await requestNotificationPermission();
+      scheduleTodayPrayerNotifications(prayerData.times);
+      if (res === 'granted') {
+        showToast('تم تفعيل الإشعارات والمؤذن التلقائي بنجاح');
+        const b = document.getElementById('dash-notif-banner');
+        if (b) b.remove();
+      } else {
+        showToast('لم يتم منح إذن الإشعارات من المتصفح');
+      }
+    };
+  }
+
   container.querySelectorAll('[data-nav]').forEach((el) => {
     el.addEventListener('click', (e) => {
       e.stopPropagation();

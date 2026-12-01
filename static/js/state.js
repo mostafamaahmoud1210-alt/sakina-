@@ -21,6 +21,9 @@ const DEFAULT_STATES = {
   },
   notifications: {
     enabled: true,
+    adhan_enabled: true,
+    adhan_source: 'alafasy',
+    adhan_custom_url: '',
     morning_adhkar: true,
     morning_time: '06:30',
     evening_adhkar: true,
@@ -30,12 +33,12 @@ const DEFAULT_STATES = {
     friday_reminder: true,
     occasion_reminders: true,
     prayers: {
-      fajr: { enabled: true, before_min: 10, at_time: true, after_min: 0, silent: false },
-      sunrise: { enabled: false, before_min: 0, at_time: false, after_min: 0, silent: true },
-      dhuhr: { enabled: true, before_min: 5, at_time: true, after_min: 0, silent: false },
-      asr: { enabled: true, before_min: 5, at_time: true, after_min: 0, silent: false },
-      maghrib: { enabled: true, before_min: 5, at_time: true, after_min: 0, silent: false },
-      isha: { enabled: true, before_min: 5, at_time: true, after_min: 0, silent: false },
+      fajr: { enabled: true, before_min: 10, at_time: true, adhan: true, after_min: 0, silent: false },
+      sunrise: { enabled: false, before_min: 0, at_time: false, adhan: false, after_min: 0, silent: true },
+      dhuhr: { enabled: true, before_min: 10, at_time: true, adhan: true, after_min: 0, silent: false },
+      asr: { enabled: true, before_min: 10, at_time: true, adhan: true, after_min: 0, silent: false },
+      maghrib: { enabled: true, before_min: 10, at_time: true, adhan: true, after_min: 0, silent: false },
+      isha: { enabled: true, before_min: 10, at_time: true, adhan: true, after_min: 0, silent: false },
     },
   },
   favorites: {

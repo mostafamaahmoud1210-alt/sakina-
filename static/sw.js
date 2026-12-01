@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sakina-v5';
+const CACHE_NAME = 'sakina-v6';
 const STATIC_ASSETS = [
   '/',
   '/static/css/sakina.css',
@@ -42,8 +42,17 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
+  if (event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.status === 200 && url.origin === self.location.origin) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
 

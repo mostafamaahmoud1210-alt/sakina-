@@ -1,6 +1,6 @@
 import { player } from './audio_player.js';
 import { t } from './i18n.js';
-import { scheduleTodayPrayerNotifications } from './notifications.js';
+import { scheduleTodayPrayerNotifications, bindAutoAudioUnlock } from './notifications.js';
 import { fetchTodayPrayerData } from './prayer_engine.js';
 import { initPwaInstallListener, isAppInstalled, promptPwaInstall, subscribePwaInstall, trackEvent } from './pwa_install.js';
 import { store } from './state.js';
@@ -298,6 +298,7 @@ async function renderCurrentRoute() {
 
 async function bootstrap() {
   initPwaInstallListener();
+  bindAutoAudioUnlock();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   }

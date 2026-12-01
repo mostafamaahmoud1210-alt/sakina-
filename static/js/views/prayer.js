@@ -1,5 +1,5 @@
 import { apiFetch } from '../api.js';
-import { getNotificationPermissionStatus, requestNotificationPermission, scheduleTodayPrayerNotifications, triggerLocalNotification } from '../notifications.js';
+import { ADHAN_SOURCES, getNotificationPermissionStatus, playAdhan, requestNotificationPermission, scheduleTodayPrayerNotifications, stopAdhan, triggerLocalNotification } from '../notifications.js';
 import { computeNextPrayer, fetchTodayPrayerData, PRAYER_ORDER } from '../prayer_engine.js';
 import { store } from '../state.js';
 import { escapeHtml, showToast } from '../ui.js';
@@ -61,6 +61,30 @@ export async function renderPrayerView(container) {
         </div>
       </section>
 
+      <!-- Muezzin / Adhan Settings -->
+      <section class="card card-gold" style="margin-bottom:20px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
+          <div>
+            <span class="badge badge-gold">المؤذن التلقائي</span>
+            <h3 class="heading-md" style="margin:6px 0 2px;">تشغيل صوت الأذان عند دخول وقت الصلاة</h3>
+            <p class="text-muted" style="margin:0;font-size:0.84rem;">يعمل تلقائياً مع إشعار قبل كل صلاة بـ 10 دقائق طالما التطبيق مفتوح أو يعمل في المتصفح (بعض الهواتف توقف صوت المتصفح عند إغلاق التطبيق كلياً).</p>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;">
+            <input type="checkbox" id="adhan-global-enabled" ${notifCfg.adhan_enabled !== false ? 'checked' : ''} />
+            تفعيل المؤذن
+          </label>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+          <select class="select" id="adhan-source-sel" style="max-width:300px;">
+            ${Object.entries(ADHAN_SOURCES).map(([k, v]) => `<option value="${k}" ${(notifCfg.adhan_source || 'alafasy') === k ? 'selected' : ''}>${escapeHtml(v.label)}</option>`).join('')}
+          </select>
+          ${(notifCfg.adhan_source || 'alafasy') === 'custom' ? `<input type="url" class="input" id="adhan-custom-url" value="${escapeHtml(notifCfg.adhan_custom_url || '')}" placeholder="رابط ملف MP3 للأذان..." style="max-width:260px;" />` : ''}
+          <button class="btn btn-sm btn-primary" id="btn-test-adhan">تجربة صوت المؤذن</button>
+          <button class="btn btn-sm btn-outline" id="btn-stop-adhan">إيقاف الصوت</button>
+          <button class="btn btn-sm btn-gold" id="btn-preset-10min">ضبط الكل: 10 دقائق + الأذان</button>
+        </div>
+      </section>
+
       <!-- Per-Prayer Notifications Settings (Honest Permissions & Limitations) -->
       <section class="card" style="margin-bottom:20px;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
@@ -83,19 +107,21 @@ export async function renderPrayerView(container) {
                 <th>تفعيل</th>
                 <th>تنبيه قبل الصلاة (دقيقة)</th>
                 <th>عند دخول الوقت</th>
+                <th>تشغيل المؤذن</th>
                 <th>تذكير بعد الصلاة (دقيقة)</th>
                 <th>تنبيه صامت</th>
               </tr>
             </thead>
             <tbody>
               ${PRAYER_ORDER.map((k) => {
-                const p = (notifCfg.prayers && notifCfg.prayers[k]) || { enabled: false, before_min: 0, at_time: true, after_min: 0, silent: false };
+                const p = (notifCfg.prayers && notifCfg.prayers[k]) || { enabled: k !== 'sunrise', before_min: k !== 'sunrise' ? 10 : 0, at_time: k !== 'sunrise', adhan: k !== 'sunrise', after_min: 0, silent: false };
                 return `
                   <tr>
                     <td><strong>${PRAYER_NAMES[k]}</strong> (${todayData.times[k]})</td>
                     <td><input type="checkbox" data-pn-enabled="${k}" ${p.enabled ? 'checked' : ''} /></td>
-                    <td><input type="number" class="input" style="width:84px;padding:5px 8px;" min="0" max="60" value="${p.before_min || 0}" data-pn-before="${k}" /></td>
+                    <td><input type="number" class="input" style="width:84px;padding:5px 8px;" min="0" max="60" value="${p.before_min ?? 10}" data-pn-before="${k}" /></td>
                     <td><input type="checkbox" data-pn-at="${k}" ${p.at_time ? 'checked' : ''} /></td>
+                    <td><input type="checkbox" data-pn-adhan="${k}" ${p.adhan !== false && k !== 'sunrise' ? 'checked' : ''} ${k === 'sunrise' ? 'disabled' : ''} /></td>
                     <td><input type="number" class="input" style="width:84px;padding:5px 8px;" min="0" max="60" value="${p.after_min || 0}" data-pn-after="${k}" /></td>
                     <td><input type="checkbox" data-pn-silent="${k}" ${p.silent ? 'checked' : ''} /></td>
                   </tr>
@@ -181,6 +207,50 @@ export async function renderPrayerView(container) {
       };
     }
 
+    document.getElementById('adhan-global-enabled').onchange = (e) => {
+      store.update('notifications', { adhan_enabled: e.target.checked });
+      scheduleTodayPrayerNotifications(todayData.times);
+      showToast(e.target.checked ? 'تم تفعيل المؤذن التلقائي' : 'تم إيقاف المؤذن التلقائي');
+    };
+    document.getElementById('adhan-source-sel').onchange = (e) => {
+      store.update('notifications', { adhan_source: e.target.value });
+      render();
+    };
+    const customUrlEl = document.getElementById('adhan-custom-url');
+    if (customUrlEl) {
+      customUrlEl.onchange = (e) => {
+        store.update('notifications', { adhan_custom_url: e.target.value.trim() });
+        showToast('تم حفظ رابط الأذان المخصص');
+      };
+    }
+    document.getElementById('btn-test-adhan').onclick = () => {
+      playAdhan('الصلاة (تجربة)');
+      showToast('جاري تشغيل صوت المؤذن التجريبي');
+    };
+    document.getElementById('btn-stop-adhan').onclick = () => {
+      stopAdhan();
+      showToast('تم إيقاف صوت المؤذن');
+    };
+    document.getElementById('btn-preset-10min').onclick = () => {
+      store.update('notifications', (n) => {
+        n.enabled = true;
+        n.adhan_enabled = true;
+        n.morning_adhkar = true;
+        n.evening_adhkar = true;
+        n.quran_reminder = true;
+        n.friday_reminder = true;
+        n.occasion_reminders = true;
+        n.prayers = n.prayers || {};
+        ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach((k) => {
+          n.prayers[k] = { enabled: true, before_min: 10, at_time: true, adhan: true, after_min: 0, silent: false };
+        });
+        return n;
+      });
+      scheduleTodayPrayerNotifications(todayData.times);
+      showToast('تم ضبط جميع الصلوات على تنبيه قبل 10 دقائق + الأذان التلقائي');
+      render();
+    };
+
     // Wire per-prayer notification checkboxes/inputs
     PRAYER_ORDER.forEach((k) => {
       const saveRow = () => {
@@ -190,6 +260,7 @@ export async function renderPrayerView(container) {
             enabled: container.querySelector(`[data-pn-enabled="${k}"]`).checked,
             before_min: Number(container.querySelector(`[data-pn-before="${k}"]`).value || 0),
             at_time: container.querySelector(`[data-pn-at="${k}"]`).checked,
+            adhan: container.querySelector(`[data-pn-adhan="${k}"]`).checked,
             after_min: Number(container.querySelector(`[data-pn-after="${k}"]`).value || 0),
             silent: container.querySelector(`[data-pn-silent="${k}"]`).checked,
           };
@@ -201,6 +272,7 @@ export async function renderPrayerView(container) {
       container.querySelector(`[data-pn-enabled="${k}"]`).onchange = saveRow;
       container.querySelector(`[data-pn-before="${k}"]`).onchange = saveRow;
       container.querySelector(`[data-pn-at="${k}"]`).onchange = saveRow;
+      container.querySelector(`[data-pn-adhan="${k}"]`).onchange = saveRow;
       container.querySelector(`[data-pn-after="${k}"]`).onchange = saveRow;
       container.querySelector(`[data-pn-silent="${k}"]`).onchange = saveRow;
     });
