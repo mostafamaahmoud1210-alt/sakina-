@@ -1,7 +1,8 @@
+from datetime import date
 import json
 from typing import Dict
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from app.auth import resolve_owner_key
 from app.database import db_session
 
@@ -28,6 +29,15 @@ class StateBody(BaseModel):
 
 class SyncAllBody(BaseModel):
     states: Dict[str, Dict]
+
+
+class TrackEventBody(BaseModel):
+    event_type: str = Field(min_length=2, max_length=32)
+    route_name: str = Field(default="home", max_length=60)
+    device_type: str = Field(default="unknown", max_length=30)
+
+
+ALLOWED_TRACK_EVENTS = {"visit", "pageview", "install_click", "app_installed"}
 
 
 @router.get("/state")
@@ -81,3 +91,21 @@ def sync_all_states(body: SyncAllBody, owner_key: str = Depends(resolve_owner_ke
                 (owner_key, state_key, json.dumps(data, ensure_ascii=False)),
             )
     return {"ok": True, "owner_key": owner_key}
+
+
+@router.post("/track")
+def track_analytics_event(body: TrackEventBody, owner_key: str = Depends(resolve_owner_key)):
+    if body.event_type not in ALLOWED_TRACK_EVENTS:
+        raise HTTPException(status_code=400, detail="نوع الحدث غير مدعوم")
+    today_str = date.today().isoformat()
+    safe_route = (body.route_name or "home").strip()[:60]
+    safe_device = (body.device_type or "unknown").strip()[:30]
+    with db_session() as conn:
+        conn.execute(
+            """
+            INSERT INTO analytics_events (visitor_id, event_type, route_name, device_type, created_date)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (owner_key, body.event_type, safe_route, safe_device, today_str),
+        )
+    return {"ok": True}

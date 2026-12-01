@@ -380,6 +380,16 @@ CREATE TABLE IF NOT EXISTS notifications_log (
     status TEXT NOT NULL DEFAULT 'published',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS analytics_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    visitor_id TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    route_name TEXT NOT NULL DEFAULT 'home',
+    device_type TEXT NOT NULL DEFAULT 'unknown',
+    created_date TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 """
 
 POSTGRES_SCHEMA = (

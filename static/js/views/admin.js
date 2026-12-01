@@ -87,9 +87,107 @@ export async function renderAdminView(container, navigate) {
     const body = document.getElementById('admin-tab-body');
 
     if (activeTab === 'overview') {
+      const an = overview.analytics || {};
+      const routeLabels = {
+        home: 'الرئيسية',
+        quran: 'القرآن الكريم',
+        audio: 'الصوتيات',
+        adhkar: 'الأذكار',
+        tasbeeh: 'المسبحة',
+        prayer: 'مواقيت الصلاة',
+        calendar: 'التقويم الهجري',
+        duas: 'الأدعية',
+        hadith: 'الأحاديث',
+        sunnah: 'سنة اليوم',
+        names: 'أسماء الله الحسنى',
+        stories: 'قصص الأنبياء',
+        deeds: 'أبواب الخير',
+        ramadan: 'رمضان',
+        friday: 'الجمعة',
+        bedtime: 'وضع النوم',
+        sadaqah: 'الصدقة الجارية',
+        'sadaqah-create': 'إنشاء صدقة جارية',
+        'sadaqah-detail': 'تفاصيل صفحة صدقة جارية',
+        cards: 'بطاقات المشاركة',
+        library: 'المفضلة والمكتبة',
+        notifications: 'الإشعارات',
+        settings: 'الإعدادات',
+        profile: 'الملف الشخصي',
+      };
       body.innerHTML = `
+        <section style="margin-bottom:20px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <h2 class="heading-md" style="margin:0;">إحصائيات الزوار والتثبيت المباشرة</h2>
+            <button class="btn btn-sm btn-outline" id="adm-refresh-stats">تحديث الأرقام</button>
+          </div>
+          <div class="grid grid-4" style="margin-bottom:16px;">
+            <div class="card card-gold">
+              <div class="text-muted">إجمالي الزوار الفريدين</div>
+              <div class="heading-lg">${an.unique_visitors ?? 0}</div>
+              <div class="text-muted" style="font-size:0.78rem;">اليوم: ${an.today_visitors ?? 0} زائر</div>
+            </div>
+            <div class="card">
+              <div class="text-muted">إجمالي فتحات التطبيق (Visits)</div>
+              <div class="heading-lg">${an.total_visits ?? 0}</div>
+              <div class="text-muted" style="font-size:0.78rem;">اليوم: ${an.today_visits ?? 0} · الصفحات: ${an.total_pageviews ?? 0}</div>
+            </div>
+            <div class="card card-gold">
+              <div class="text-muted">تثبيتات التطبيق (Installs)</div>
+              <div class="heading-lg">${an.app_installs ?? 0}</div>
+              <div class="text-muted" style="font-size:0.78rem;">ضغطات زر التثبيت: ${an.install_clicks ?? 0}</div>
+            </div>
+            <div class="card">
+              <div class="text-muted">الأجهزة المستخدمة</div>
+              <div class="heading-lg">${an.mobile_visitors ?? 0} <span style="font-size:0.9rem;font-weight:500;">موبايل</span></div>
+              <div class="text-muted" style="font-size:0.78rem;">تطبيق مثبّت: ${an.standalone_users ?? 0} · كمبيوتر: ${an.desktop_visitors ?? 0}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-2" style="margin-bottom:20px;">
+            <div class="card">
+              <h3 class="heading-sm">أكثر الأقسام زيارةً</h3>
+              ${(an.top_routes || []).length === 0 ? `<p class="text-muted">ستظهر إحصائيات الأقسام مع دخول الزوار.</p>` : `
+                <div class="table-wrap">
+                  <table class="sakina-table">
+                    <thead><tr><th>القسم</th><th>المشاهدات</th><th>زوار فريدون</th></tr></thead>
+                    <tbody>
+                      ${(an.top_routes || []).map((r) => `
+                        <tr>
+                          <td>${escapeHtml(routeLabels[r.route_name] || r.route_name)}</td>
+                          <td>${r.views}</td>
+                          <td>${r.unique_users}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              `}
+            </div>
+            <div class="card">
+              <h3 class="heading-sm">النشاط اليومي (آخر 7 أيام)</h3>
+              ${(an.daily_trend || []).length === 0 ? `<p class="text-muted">لا توجد بيانات يومية مسجلة بعد.</p>` : `
+                <div class="table-wrap">
+                  <table class="sakina-table">
+                    <thead><tr><th>التاريخ</th><th>زوار فريدون</th><th>مرات الدخول</th></tr></thead>
+                    <tbody>
+                      ${(an.daily_trend || []).map((d) => `
+                        <tr>
+                          <td>${escapeHtml(d.created_date)}</td>
+                          <td>${d.unique_visitors}</td>
+                          <td>${d.visits}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              `}
+            </div>
+          </div>
+        </section>
+
+        <h2 class="heading-md" style="margin-bottom:10px;">إحصائيات المحتوى والمنصة</h2>
         <div class="grid grid-4">
-          <div class="card"><div class="text-muted">المستخدمون</div><div class="heading-lg">${st.users}</div></div>
+          <div class="card"><div class="text-muted">المستخدمون المسجلون</div><div class="heading-lg">${st.users}</div></div>
           <div class="card"><div class="text-muted">الأذكار والأدعية</div><div class="heading-lg">${st.adhkar + st.duas}</div></div>
           <div class="card"><div class="text-muted">الأحاديث والسنن</div><div class="heading-lg">${st.hadiths + st.sunnahs}</div></div>
           <div class="card"><div class="text-muted">القراء المعتمدون</div><div class="heading-lg">${st.reciters}</div></div>
@@ -99,6 +197,8 @@ export async function renderAdminView(container, navigate) {
           <div class="card card-gold"><div class="text-muted">بلاغات قيد المراجعة</div><div class="heading-lg">${st.pending_reports}</div></div>
         </div>
       `;
+      const refBtn = document.getElementById('adm-refresh-stats');
+      if (refBtn) refBtn.onclick = () => render();
     } else if (activeTab === 'content') {
       const data = await apiFetch(`/api/admin/content/${activeTable}?q=${encodeURIComponent(searchQ)}&status=${statusFilter}`);
       const items = data.items || [];

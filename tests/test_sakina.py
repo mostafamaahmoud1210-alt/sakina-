@@ -95,7 +95,11 @@ def run_tests():
         upd = client.put(f"/api/charity/pages/{slug}", headers={"Authorization": f"Bearer {user_token}"}, json={"deceased_name": "المرحوم بإذن الله عبد الرحمن"})
         assert upd.status_code == 200
 
-        # 8. Content Report + Admin Login & CMS + Moderation
+        # 8. Analytics tracking + Content Report + Admin Login & CMS + Moderation
+        tr1 = client.post("/api/user/track", headers={"X-Guest-Id": "g_visitor_1"}, json={"event_type": "visit", "route_name": "home", "device_type": "mobile"})
+        tr2 = client.post("/api/user/track", headers={"X-Guest-Id": "g_visitor_1"}, json={"event_type": "app_installed", "route_name": "install", "device_type": "standalone"})
+        assert tr1.status_code == 200 and tr2.status_code == 200
+
         rep = client.post("/api/content/report", json={"content_type": "dua", "content_id": "1", "reason": "مراجعة نص", "details": "تجربة"})
         assert rep.status_code == 200
 
@@ -106,6 +110,9 @@ def run_tests():
 
         ov = client.get("/api/admin/overview", headers=adm_hdr).json()
         assert ov["stats"]["pending_reports"] >= 1
+        assert ov["analytics"]["unique_visitors"] >= 1
+        assert ov["analytics"]["total_visits"] >= 1
+        assert ov["analytics"]["app_installs"] >= 1
 
         # Admin create & delete dhikr
         new_dh = client.post("/api/admin/content/adhkar", headers=adm_hdr, json={

@@ -1,3 +1,4 @@
+from datetime import date
 import json
 import secrets
 from typing import Any, Dict, Optional
@@ -55,6 +56,7 @@ class SettingsBody(BaseModel):
 
 @router.get("/overview")
 def admin_overview(user: dict = Depends(ADMIN_ANY)):
+    today_str = date.today().isoformat()
     with db_session() as conn:
         stats = {
             "users": conn.execute("SELECT COUNT(*) FROM users").fetchone()[0],
@@ -68,7 +70,46 @@ def admin_overview(user: dict = Depends(ADMIN_ANY)):
             "pending_reports": conn.execute("SELECT COUNT(*) FROM content_reports WHERE status = 'pending'").fetchone()[0],
             "cached_ayahs": conn.execute("SELECT COUNT(*) FROM quran_ayahs").fetchone()[0],
         }
-    return {"stats": stats, "admin_role": user["role"]}
+        analytics = {
+            "unique_visitors": conn.execute("SELECT COUNT(DISTINCT visitor_id) FROM analytics_events").fetchone()[0],
+            "total_visits": conn.execute("SELECT COUNT(*) FROM analytics_events WHERE event_type = 'visit'").fetchone()[0],
+            "total_pageviews": conn.execute("SELECT COUNT(*) FROM analytics_events WHERE event_type IN ('visit', 'pageview')").fetchone()[0],
+            "today_visitors": conn.execute("SELECT COUNT(DISTINCT visitor_id) FROM analytics_events WHERE created_date = ?", (today_str,)).fetchone()[0],
+            "today_visits": conn.execute("SELECT COUNT(*) FROM analytics_events WHERE event_type = 'visit' AND created_date = ?", (today_str,)).fetchone()[0],
+            "app_installs": conn.execute("SELECT COUNT(DISTINCT visitor_id) FROM analytics_events WHERE event_type = 'app_installed'").fetchone()[0],
+            "install_clicks": conn.execute("SELECT COUNT(*) FROM analytics_events WHERE event_type = 'install_click'").fetchone()[0],
+            "standalone_users": conn.execute("SELECT COUNT(DISTINCT visitor_id) FROM analytics_events WHERE device_type = 'standalone'").fetchone()[0],
+            "mobile_visitors": conn.execute("SELECT COUNT(DISTINCT visitor_id) FROM analytics_events WHERE device_type IN ('mobile', 'standalone')").fetchone()[0],
+            "desktop_visitors": conn.execute("SELECT COUNT(DISTINCT visitor_id) FROM analytics_events WHERE device_type = 'desktop'").fetchone()[0],
+            "top_routes": [
+                dict(r)
+                for r in conn.execute(
+                    """
+                    SELECT route_name, COUNT(*) AS views, COUNT(DISTINCT visitor_id) AS unique_users
+                    FROM analytics_events
+                    WHERE event_type IN ('visit', 'pageview')
+                    GROUP BY route_name
+                    ORDER BY views DESC
+                    LIMIT 10
+                    """
+                ).fetchall()
+            ],
+            "daily_trend": [
+                dict(r)
+                for r in conn.execute(
+                    """
+                    SELECT created_date,
+                           COUNT(DISTINCT visitor_id) AS unique_visitors,
+                           SUM(CASE WHEN event_type = 'visit' THEN 1 ELSE 0 END) AS visits
+                    FROM analytics_events
+                    GROUP BY created_date
+                    ORDER BY created_date DESC
+                    LIMIT 7
+                    """
+                ).fetchall()
+            ],
+        }
+    return {"stats": stats, "analytics": analytics, "admin_role": user["role"]}
 
 
 @router.get("/content/{table_name}")

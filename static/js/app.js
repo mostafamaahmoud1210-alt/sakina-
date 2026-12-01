@@ -2,7 +2,7 @@ import { player } from './audio_player.js';
 import { t } from './i18n.js';
 import { scheduleTodayPrayerNotifications } from './notifications.js';
 import { fetchTodayPrayerData } from './prayer_engine.js';
-import { initPwaInstallListener, isAppInstalled, promptPwaInstall, subscribePwaInstall } from './pwa_install.js';
+import { initPwaInstallListener, isAppInstalled, promptPwaInstall, subscribePwaInstall, trackEvent } from './pwa_install.js';
 import { store } from './state.js';
 import { escapeHtml, ICONS, openModal } from './ui.js';
 import { renderAdhkarView } from './views/adhkar.js';
@@ -260,6 +260,9 @@ async function renderCurrentRoute() {
 
   const r = currentRoute.name;
   const p = currentRoute.params;
+  if (r !== 'admin') {
+    trackEvent('pageview', r);
+  }
 
   switch (r) {
     case 'home': return renderDashboard(viewRoot, navigate);
@@ -300,6 +303,10 @@ async function bootstrap() {
   }
   await store.initAuthAndSync();
   currentRoute = parseHash();
+  if (!sessionStorage.getItem('sakina_visit_logged')) {
+    sessionStorage.setItem('sakina_visit_logged', '1');
+    trackEvent('visit', currentRoute.name);
+  }
   renderShell();
   await renderCurrentRoute();
   subscribePwaInstall(() => {

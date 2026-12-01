@@ -1,7 +1,32 @@
+import { apiFetch } from './api.js';
 import { openModal, showToast } from './ui.js';
 
 let deferredPrompt = null;
 const listeners = new Set();
+
+export function detectDeviceType() {
+  if (isAppInstalled()) return 'standalone';
+  const ua = navigator.userAgent || '';
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua) || window.innerWidth <= 980) return 'mobile';
+  return 'desktop';
+}
+
+export function trackEvent(eventType, routeName = 'home') {
+  apiFetch('/api/user/track', {
+    method: 'POST',
+    body: JSON.stringify({
+      event_type: eventType,
+      route_name: routeName,
+      device_type: detectDeviceType(),
+    }),
+  }).catch(() => {});
+}
+
+function recordAppInstalledOnce() {
+  if (localStorage.getItem('sakina_installed_tracked')) return;
+  localStorage.setItem('sakina_installed_tracked', '1');
+  trackEvent('app_installed', 'install');
+}
 
 function notify() {
   for (const fn of listeners) fn();
@@ -16,6 +41,7 @@ export function initPwaInstallListener() {
 
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
+    recordAppInstalledOnce();
     showToast('تم تثبيت تطبيق سكينة على جهازك بنجاح!');
     notify();
   });
@@ -38,12 +64,14 @@ export function canNativePrompt() {
 }
 
 export async function promptPwaInstall() {
+  trackEvent('install_click', 'install');
   if (deferredPrompt) {
     deferredPrompt.prompt();
     const choice = await deferredPrompt.userChoice;
     deferredPrompt = null;
     notify();
     if (choice && choice.outcome === 'accepted') {
+      recordAppInstalledOnce();
       showToast('جاري تثبيت تطبيق سكينة...');
     }
     return;
